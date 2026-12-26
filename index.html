@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg stroke='%23F4A259' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M32 6v8M32 50v8M6 32h8M50 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='13' fill='%23F4A259'/%3E%3C/svg%3E">
+<title>开窗猜天气 · 汉语课堂互动小游戏</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+  :root{
+    --pink:#fcdac8; --brick:#f6c9b4; --wood:#8a5a3b; --brown:#5c4030;
+    --blue:#7aa2cf; --blue-deep:#5f87b8; --green:#4cb878; --red:#e66060;
+    --cream:#fff7f0; --orange:#f4a259; --ink:#3a332d;
+    --kai:"KaiTi","STKaiti","Kaiti SC","TW-Kai","楷体","Noto Serif SC",serif;
+    --roman:"Times New Roman",Times,"Noto Serif",serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--kai);
+    background:linear-gradient(150deg,#fbe3d6,#f7d3c4); color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    min-height:100vh; padding:16px;
+  }
+  .stage{
+    width:100%; max-width:960px; background:var(--cream);
+    border-radius:28px; overflow:hidden; box-shadow:0 18px 50px rgba(120,72,50,.25);
+    position:relative;
+  }
+  .view{display:none; padding:36px 40px; min-height:540px}
+  .view.active{display:block; animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+
+  /* ===== 封面 ===== */
+  #view-cover{
+    background:linear-gradient(160deg,rgba(252,218,200,.92),rgba(255,247,240,.96)),
+      url("https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OGoabPUeBoyAiMx1tMoc0u6qnye") center/cover;
+    background-blend-mode:lighten; padding:56px 40px; text-align:center;
+  }
+  #view-cover.active{display:flex; align-items:center; justify-content:center;}
+  .cover-text{text-align:center; width:100%}
+  .cover-title{font-size:56px; color:var(--brown); letter-spacing:6px; margin-bottom:14px;
+    text-shadow:0 3px 0 rgba(255,255,255,.6)}
+  .cover-icons{display:flex; justify-content:center; gap:22px; margin-top:34px; flex-wrap:wrap}
+  .cover-icons img{width:52px; height:52px; object-fit:contain; animation:bob 2.4s ease-in-out infinite}
+  .cover-icons img:nth-child(2){animation-delay:.2s}
+  .cover-icons img:nth-child(3){animation-delay:.4s}
+  .cover-icons img:nth-child(4){animation-delay:.6s}
+  .cover-icons img:nth-child(5){animation-delay:.8s}
+  .cover-icons img:nth-child(6){animation-delay:1s}
+
+  .btn{
+    font-family:inherit; cursor:pointer; border:none; border-radius:22px;
+    background:linear-gradient(135deg,var(--blue),var(--blue-deep)); color:#fff; font-size:22px; letter-spacing:2px;
+    padding:16px 44px; transition:transform .15s ease, box-shadow .2s ease;
+    box-shadow:0 8px 18px rgba(95,135,184,.35);
+  }
+  .btn:hover{transform:translateY(-3px); box-shadow:0 12px 24px rgba(95,135,184,.4)}
+  .btn:active{transform:translateY(1px)}
+  .btn .sub{display:block; font-size:13px; opacity:.85; letter-spacing:1px; margin-top:3px; font-family:var(--roman)}
+  .btn.primary{background:linear-gradient(135deg,#6d96c6,var(--blue-deep))}
+  .btn.warm{background:linear-gradient(135deg,#f7b36f,var(--orange))}
+  .btn.ghost{background:#fff; color:var(--blue-deep); border:2px solid var(--blue)}
+
+  /* ===== 答题 ===== */
+  #view-quiz{background:
+    url("https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/OGoabPUeBoyAiMx1tMoc0u6qnye") center/cover;
+    position:relative}
+  .quiz-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+  .quiz-title{display:flex; flex-direction:column; gap:2px}
+  .quiz-top h2{font-size:26px; color:var(--brown); letter-spacing:2px}
+  .progress{font-size:17px; color:var(--wood); background:rgba(255,255,255,.7); border-radius:999px; padding:6px 16px}
+
+  .quiz-side{position:absolute; left:36px; top:120px; display:flex; align-items:flex-start; gap:14px; z-index:5}
+  .quiz-side img{height:150px; width:auto}
+  .side-col{display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:30px}
+
+  .bubble{position:relative; background:#fff; border:2px solid var(--blue); border-radius:18px;
+    padding:10px 14px; text-align:center; line-height:1.4}
+  .bubble::before{content:""; position:absolute; left:-13px; top:26px;
+    border:8px solid transparent; border-right-color:var(--blue)}
+  .bubble::after{content:""; position:absolute; left:-9px; top:28px;
+    border:6px solid transparent; border-right-color:#fff}
+  .b-row{display:flex; align-items:baseline; gap:8px; flex-wrap:nowrap; white-space:nowrap}
+  .bubble .zh{font-size:15px; color:var(--brown)}
+  .quiz-center{position:absolute; left:0; right:0; bottom:56px; display:flex; flex-direction:column; align-items:center; z-index:4}
+
+  .window{position:absolute; left:50%; top:43%; transform:translate(-50%,-50%); display:flex; justify-content:center; align-items:center; z-index:3}
+  .window img.weather{width:140px; height:140px; object-fit:contain; z-index:2;
+    animation:pop .5s cubic-bezier(.34,1.56,.64,1), idle 3s ease-in-out .5s infinite}
+  @keyframes pop{from{transform:scale(.3); opacity:0} to{transform:scale(1); opacity:1}}
+  @keyframes idle{0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-8px) scale(1.05)}}
+  .open-btn{
+    font-family:inherit; cursor:pointer; border:none; border-radius:999px;
+    background:linear-gradient(135deg,#f7b36f,var(--orange)); color:#fff; font-size:20px; letter-spacing:2px;
+    padding:14px 30px; box-shadow:0 10px 22px rgba(244,162,89,.4);
+    animation:bob 1.4s ease-in-out infinite; white-space:nowrap;
+    position:absolute; left:55%; top:58%; margin-left:-78px; z-index:6;
+  }
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .hidden{display:none !important}
+
+  .feedback{min-height:30px; text-align:center; font-size:22px; margin:2px 0 10px; letter-spacing:1px}
+  .feedback.good{color:var(--green)}
+  .feedback.bad{color:var(--red)}
+
+  .options{display:flex; flex-direction:row; gap:26px; justify-content:center; flex-wrap:nowrap; animation:fadeIn .3s ease}
+  .opt{
+    font-family:inherit; cursor:pointer; border:none; border-radius:26px;
+    background:linear-gradient(150deg,#6d96c6,var(--blue-deep)); color:#fff; width:230px; padding:16px 18px;
+    box-shadow:0 10px 22px rgba(95,135,184,.35); transition:transform .15s ease, background .2s ease;
+    position:relative; flex:0 0 auto;
+  }
+  .opt::before{content:""; position:absolute; top:10px; left:20px; right:20px; height:8px; border-radius:999px;
+    background:rgba(255,255,255,.22)}
+  .opt:hover{transform:translateY(-4px)}
+  .opt:disabled{cursor:default}
+  .opt .zh{font-size:30px; letter-spacing:3px; text-align:center}
+  .opt.correct{background:linear-gradient(150deg,#5cc98c,var(--green)); animation:bounce .5s ease}
+  .opt.wrong{background:#b9c2cc; animation:shake .4s ease}
+  .opt.wrong .zh{color:#8a929b}
+  @keyframes bounce{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)}}
+  .opt .mark{position:absolute; top:8px; right:12px; width:38px; height:38px;
+    display:flex; align-items:center; justify-content:center}
+  .opt .mark img{width:36px; height:36px; object-fit:contain; animation:spin 1.6s linear infinite}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+  /* ===== 复习闪卡（3D 翻转） ===== */
+  .review-title{font-size:32px; color:var(--brown); text-align:center; margin-bottom:6px; letter-spacing:3px}
+  .review-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-bottom:26px}
+  .rev-card{perspective:1000px; cursor:pointer; background:transparent; box-shadow:none; padding:0; min-height:180px}
+  .card-inner{position:relative; width:100%; min-height:180px; transition:transform .55s cubic-bezier(.34,1.56,.64,1); transform-style:preserve-3d}
+  .rev-card.flipped .card-inner{transform:rotateY(180deg)}
+  .card-face{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    border-radius:22px; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    box-shadow:0 6px 16px rgba(120,72,50,.12); padding:20px 16px}
+  .card-back{transform:rotateY(180deg)}
+  .card-front img{width:84px; height:84px; object-fit:contain}
+  .card-back .zh{font-size:26px; color:var(--blue-deep); letter-spacing:2px; text-align:center}
+
+  /* ===== 结束页 ===== */
+  #view-end{text-align:center; padding-top:36px; position:relative; overflow:hidden}
+  .end-confetti{font-size:26px; position:absolute; top:24px; animation:floaty 2.4s ease-in-out infinite}
+  .end-confetti.c1{left:12%}
+  .end-confetti.c2{right:12%; animation-delay:.6s}
+  .end-girl{height:180px; width:auto; margin:0 auto 6px; display:block}
+  .end-cheer{display:inline-block; background:#fff; border:2px solid var(--orange); border-radius:18px;
+    padding:10px 18px; margin-bottom:18px; position:relative}
+  .end-cheer .zh{font-size:20px; color:var(--brown)}
+  .end-title{font-size:34px; color:var(--brown); letter-spacing:3px; margin-bottom:8px}
+  .end-score{font-size:26px; color:var(--wood); margin-bottom:30px}
+  .end-actions{display:flex; flex-direction:column; align-items:center; gap:18px}
+  .end-actions .btn{width:300px; white-space:nowrap}
+
+  /* ===== 主页（两款游戏入口） ===== */
+  #view-home{text-align:center; padding-top:48px}
+  .home-title{font-size:40px; color:var(--brown); letter-spacing:4px; margin-bottom:8px}
+  .home-sub{font-size:16px; color:var(--wood); margin-bottom:34px}
+  .home-grid{display:flex; gap:28px; justify-content:center; flex-wrap:wrap}
+  .home-card{
+    width:300px; background:#fff; border-radius:26px; padding:30px 24px; cursor:pointer;
+    box-shadow:0 10px 24px rgba(120,72,50,.14); transition:transform .15s ease, box-shadow .2s ease;
+    border:2px solid transparent; text-align:center; font-family:inherit;
+  }
+  .home-card:hover{transform:translateY(-5px); box-shadow:0 16px 30px rgba(120,72,50,.2)}
+  .home-card .card-icon{width:72px; height:72px; object-fit:contain; margin:0 auto 16px; display:block}
+  .home-card .card-zh{font-size:28px; color:var(--brown); letter-spacing:2px; margin-bottom:6px}
+  .home-card .card-en{font-size:15px; color:var(--blue-deep); font-family:var(--roman); letter-spacing:1px}
+
+  /* ===== 配对游戏：句子选项竖排 ===== */
+  .opts-col{display:flex; flex-direction:column; gap:16px; align-items:center; animation:fadeIn .3s ease}
+  .opt.sentence{width:100%; max-width:430px; padding:16px 22px}
+  .opt.sentence .zh{font-size:24px; letter-spacing:2px; text-align:left}
+  .quiz2-stage{display:flex; flex-direction:column; align-items:center; gap:20px}
+  .quiz2-stage .weather{width:130px; height:130px; object-fit:contain;
+    animation:pop .5s cubic-bezier(.34,1.56,.64,1), idle 3s ease-in-out .5s infinite}
+  .btn-back{font-size:16px; padding:10px 22px; border-radius:999px}
+
+  @media (max-width:640px){
+    .view{padding:24px 18px}
+    .cover-title{font-size:38px}
+    .review-grid{grid-template-columns:repeat(2,1fr)}
+    .opt{width:100%; max-width:320px}
+    .quiz-side{flex:0 0 auto}
+    .quiz-side img{height:110px}
+    .side-col{padding-top:20px}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ===== 视图：主页（两款游戏入口） ===== -->
+  <section id="view-home" class="view active">
+    <h1 class="home-title">天气小游戏</h1>
+    <p class="home-sub">选一个游戏开始吧</p>
+    <div class="home-grid">
+      <button class="home-card" id="card-open">
+        <img class="card-icon" alt="开窗游戏" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaZpbXW5yoAk1PxpTvacwzLOnXG">
+        <div class="card-zh">开窗猜天气</div>
+        <div class="card-en">Guess the Weather</div>
+      </button>
+      <button class="home-card" id="card-match">
+        <svg class="card-icon" viewBox="0 0 64 64" fill="none" aria-label="配对游戏">
+          <path d="M10 16a6 6 0 0 1 6-6h32a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H26l-10 9v-9h-0a6 6 0 0 1-6-6V16z" fill="#7AA2CF"/>
+          <line x1="20" y1="22" x2="44" y2="22" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="20" y1="30" x2="38" y2="30" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <line x1="20" y1="38" x2="32" y2="38" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="card-zh">看图选句子</div>
+        <div class="card-en">Match the Sentences</div>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：开窗游戏封面 ===== -->
+  <section id="view-cover" class="view">
+    <div class="cover-text">
+      <h1 class="cover-title">开窗猜天气</h1>
+      <div style="display:flex; gap:16px; justify-content:center; align-items:center; flex-wrap:wrap;">
+        <button class="btn primary" id="btn-start">开始</button>
+        <button class="btn btn-back ghost" id="btn-cover-home">返回主页</button>
+      </div>
+      <div class="cover-icons">
+        <img alt="晴天" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaZpbXW5yoAk1PxpTvacwzLOnXG">
+        <img alt="阴天" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BYFTbHEU3oLOknxCIFxcnIXcnze">
+        <img alt="多云" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AGiqbNxAUoyE6ix55XXcWgD4nTh">
+        <img alt="下雨" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S8WfbYMRAoiStFxYjlicKlClnRh">
+        <img alt="下雪" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RX6kbe2lvoONvUx3z9scGGKvn3f">
+        <img alt="有风" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KyXab7FiuoeXiIx8aRocqgU2ngb">
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 视图：答题 ===== -->
+  <section id="view-quiz" class="view">
+    <div class="quiz-top">
+      <div class="quiz-title">
+        <h2>今天天气怎么样？</h2>
+      </div>
+      <span class="progress" id="progress">第 1 / 6 题</span>
+    </div>
+    <div class="quiz-side">
+      <img alt="小红" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MjtFb4zt4oiutuxMpHncpddpnfh">
+      <div class="side-col">
+        <div class="bubble" id="quiz-bubble">
+          <div class="b-row"><span class="zh">和我一起看看吧！</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="window">
+      <img class="weather hidden" id="weather-img" alt="天气图案" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaZpbXW5yoAk1PxpTvacwzLOnXG">
+    </div>
+    <div class="quiz-center">
+      <div class="feedback" id="feedback"></div>
+      <div class="options hidden" id="options"></div>
+    </div>
+    <button class="open-btn" id="btn-open">开窗看看</button>
+  </section>
+
+  <!-- ===== 视图：配对游戏答题 ===== -->
+  <section id="view-quiz2" class="view">
+    <div class="quiz-top">
+      <div class="quiz-title">
+        <h2>今天天气怎么样？</h2>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <span class="progress" id="progress2">第 1 / 6 题</span>
+        <button class="btn btn-back ghost" id="btn-quiz2-home">主页</button>
+      </div>
+    </div>
+    <div class="quiz2-stage">
+      <img class="weather" id="weather-img2" alt="天气图案" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaZpbXW5yoAk1PxpTvacwzLOnXG">
+      <div class="feedback" id="feedback2"></div>
+      <div class="opts-col" id="options2"></div>
+    </div>
+  </section>
+
+  <!-- ===== 视图：复习闪卡 ===== -->
+  <section id="view-review" class="view">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span></span>
+      <h2 class="review-title" style="margin-bottom:0;">我们一起来复习</h2>
+      <button class="btn btn-back ghost" id="btn-review-home">主页</button>
+    </div>
+    <div class="review-grid">
+      <div class="rev-card"><div class="card-inner">
+        <div class="card-face card-front"><img alt="晴天" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaZpbXW5yoAk1PxpTvacwzLOnXG"></div>
+        <div class="card-face card-back"><div class="zh">晴天</div></div>
+      </div></div>
+      <div class="rev-card"><div class="card-inner">
+        <div class="card-face card-front"><img alt="阴天" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BYFTbHEU3oLOknxCIFxcnIXcnze"></div>
+        <div class="card-face card-back"><div class="zh">阴天</div></div>
+      </div></div>
+      <div class="rev-card"><div class="card-inner">
+        <div class="card-face card-front"><img alt="多云" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AGiqbNxAUoyE6ix55XXcWgD4nTh"></div>
+        <div class="card-face card-back"><div class="zh">多云</div></div>
+      </div></div>
+      <div class="rev-card"><div class="card-inner">
+        <div class="card-face card-front"><img alt="下雨" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S8WfbYMRAoiStFxYjlicKlClnRh"></div>
+        <div class="card-face card-back"><div class="zh">下雨</div></div>
+      </div></div>
+      <div class="rev-card"><div class="card-inner">
+        <div class="card-face card-front"><img alt="下雪" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RX6kbe2lvoONvUx3z9scGGKvn3f"></div>
+        <div class="card-face card-back"><div class="zh">下雪</div></div>
+      </div></div>
+      <div class="rev-card"><div class="card-inner">
+        <div class="card-face card-front"><img alt="有风" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KyXab7FiuoeXiIx8aRocqgU2ngb"></div>
+        <div class="card-face card-back"><div class="zh">有风</div></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ===== 视图：结束页 ===== -->
+  <section id="view-end" class="view">
+    <svg class="end-confetti c1" width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="3" y="6" width="8" height="5" rx="1.5" fill="#F4A259" transform="rotate(-18 7 8)"/><rect x="15" y="15" width="8" height="5" rx="1.5" fill="#7AA2CF" transform="rotate(22 19 17)"/><circle cx="19" cy="7" r="2.4" fill="#4CB878"/></svg>
+    <svg class="end-confetti c2" width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2l2.6 8.4L25 13l-8.4 2.6L14 24l-2.6-8.4L3 13l8.4-2.6L14 2z" fill="#F4A259"/></svg>
+    <img class="end-girl" alt="小红" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MjtFb4zt4oiutuxMpHncpddpnfh">
+    <div class="end-cheer"><span class="zh">祝贺你！</span></div>
+    <h2 class="end-title">游戏结束啦！</h2>
+    <p class="end-score" id="end-score"></p>
+    <div class="end-actions">
+      <button class="btn primary" id="btn-end-wrong">回顾错题<span class="sub">Review Mistakes</span></button>
+      <button class="btn warm" id="btn-end-review">复习<span class="sub">Review</span></button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：配对游戏结束页 ===== -->
+  <section id="view-end2" class="view">
+    <svg class="end-confetti c1" width="28" height="28" viewBox="0 0 28 28" fill="none"><rect x="3" y="6" width="8" height="5" rx="1.5" fill="#F4A259" transform="rotate(-18 7 8)"/><rect x="15" y="15" width="8" height="5" rx="1.5" fill="#7AA2CF" transform="rotate(22 19 17)"/><circle cx="19" cy="7" r="2.4" fill="#4CB878"/></svg>
+    <svg class="end-confetti c2" width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 2l2.6 8.4L25 13l-8.4 2.6L14 24l-2.6-8.4L3 13l8.4-2.6L14 2z" fill="#F4A259"/></svg>
+    <img class="end-girl" alt="小红" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/MjtFb4zt4oiutuxMpHncpddpnfh">
+    <div class="end-cheer"><span class="zh">祝贺你！</span></div>
+    <h2 class="end-title">游戏结束啦！</h2>
+    <p class="end-score" id="end-score2"></p>
+    <div class="end-actions">
+      <button class="btn primary" id="btn-end2-wrong">回顾错题<span class="sub">Review Mistakes</span></button>
+      <button class="btn warm" id="btn-end2-home">返回主页<span class="sub">Home</span></button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// ===== 素材（绝对地址，运行时切换） =====
+const IMG = {
+  sunny:   "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZaZpbXW5yoAk1PxpTvacwzLOnXG",
+  overcast:"https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/BYFTbHEU3oLOknxCIFxcnIXcnze",
+  partly:  "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AGiqbNxAUoyE6ix55XXcWgD4nTh",
+  rain:    "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/S8WfbYMRAoiStFxYjlicKlClnRh",
+  snow:    "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RX6kbe2lvoONvUx3z9scGGKvn3f",
+  wind:    "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KyXab7FiuoeXiIx8aRocqgU2ngb"
+};
+
+// 每题：天气图、正确项、干扰项
+const QUESTIONS = [
+  {img:IMG.sunny,    good:{zh:"晴天"}, bad:{zh:"下雪"}},
+  {img:IMG.overcast,good:{zh:"阴天"}, bad:{zh:"下雪"}},
+  {img:IMG.partly,  good:{zh:"多云"}, bad:{zh:"下雨"}},
+  {img:IMG.rain,    good:{zh:"下雨"}, bad:{zh:"下雪"}},
+  {img:IMG.snow,    good:{zh:"下雪"}, bad:{zh:"晴天"}},
+  {img:IMG.wind,    good:{zh:"有风"}, bad:{zh:"多云"}}
+];
+
+// 配对游戏：看图选句子。晴天/阴天加“是”，多云/下雨/下雪/有风不加“是”。
+// opts 含正确句、句式错误句（多加/漏“是”）、天气词错误句两类干扰。
+const QUESTIONS2 = [
+  {img:IMG.sunny,    good:"今天是晴天", opts:["今天是晴天","今天晴天","今天是下雪"]},
+  {img:IMG.overcast, good:"今天是阴天", opts:["今天是阴天","今天阴天","今天是下雨"]},
+  {img:IMG.partly,   good:"今天多云",   opts:["今天多云","今天是多云","今天有风"]},
+  {img:IMG.rain,     good:"今天下雨",   opts:["今天下雨","今天是下雨","今天下雪"]},
+  {img:IMG.snow,     good:"今天下雪",   opts:["今天下雪","今天是下雪","今天下雨"]},
+  {img:IMG.wind,     good:"今天有风",   opts:["今天有风","今天是有风","今天多云"]}
+];
+
+// ===== 状态 =====
+let deck = [];
+let qIndex = 0, score = 0, answered = false, opened = false;
+let wrongList = [];
+// 配对游戏独立状态
+let deck2 = [];
+let q2 = 0, score2 = 0, answered2 = false;
+let wrongList2 = [];
+let mode2 = "all";
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function startGame(source){
+  if(source === "wrong"){ deck = shuffle(wrongList); }
+  else { wrongList = []; deck = QUESTIONS.slice(); }
+  qIndex = 0; score = 0;
+  renderQuestion();
+}
+
+// ===== 音效（WebAudio 合成，无需音频文件） =====
+let actx = null;
+function audioCtx(){
+  if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if(actx.state === "suspended") actx.resume();
+  return actx;
+}
+function tone(freq, dur, type, vol, delay){
+  const ctx = audioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  const t = ctx.currentTime + delay;
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(vol, t + 0.04);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t); osc.stop(t + dur + 0.08);
+}
+// 轻柔上行，像推开窗
+function playOpen(){ tone(523,.2,"sine",.13,0); tone(784,.26,"sine",.12,.12); }
+// 答对：风铃般柔和的三音
+function playCorrect(){ tone(523,.18,"triangle",.14,0); tone(659,.18,"triangle",.14,.1); tone(784,.3,"triangle",.14,.2); }
+// 答错：轻轻的低音提示，不刺耳
+function playWrong(){ tone(330,.2,"sine",.09,0); }
+// 换题：柔和短过渡
+function playNext(){ tone(440,.16,"sine",.09,0); tone(587,.2,"sine",.08,.1); }
+
+// 中文朗读（选对后朗读对应词/句子）
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN";
+    u.rate = 0.9;
+    u.pitch = 1.05;
+    const voices = speechSynthesis.getVoices();
+    const zh = voices.find(v => /zh|Chinese|中文/i.test(v.lang || ""));
+    if(zh) u.voice = zh;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+// ===== 视图切换 =====
+const views = {
+  home: document.getElementById("view-home"),
+  cover: document.getElementById("view-cover"),
+  quiz: document.getElementById("view-quiz"),
+  review: document.getElementById("view-review"),
+  end: document.getElementById("view-end"),
+  quiz2: document.getElementById("view-quiz2"),
+  end2: document.getElementById("view-end2")
+};
+function show(name){
+  Object.values(views).forEach(v => v.classList.remove("active"));
+  views[name].classList.add("active");
+}
+
+// ===== 答题渲染 =====
+const progressEl = document.getElementById("progress");
+const weatherImg = document.getElementById("weather-img");
+const feedbackEl = document.getElementById("feedback");
+const optionsEl = document.getElementById("options");
+const openBtn = document.getElementById("btn-open");
+const bubbleEl = document.getElementById("quiz-bubble");
+
+function setBubble(zh){
+  bubbleEl.innerHTML = `<div class="b-row"><span class="zh">${zh}</span></div>`;
+}
+
+function renderQuestion(){
+  const q = deck[qIndex];
+  answered = false; opened = false;
+  weatherImg.src = q.img;
+  optionsEl.innerHTML = "";
+  feedbackEl.textContent = "";
+  feedbackEl.className = "feedback";
+  setBubble("和我一起看看吧！");
+  progressEl.textContent = `第 ${qIndex+1} / ${deck.length} 题`;
+  if(qIndex === 0){
+    // 第一题：先点“开窗看看”再出现
+    weatherImg.classList.add("hidden");
+    openBtn.classList.remove("hidden");
+    optionsEl.classList.add("hidden");
+  } else {
+    // 后面的题：直接出现天气图和选项
+    playNext();
+    reveal(q);
+  }
+}
+
+function reveal(q){
+  opened = true;
+  weatherImg.classList.remove("hidden");
+  buildOptions(q);
+  optionsEl.classList.remove("hidden");
+}
+
+function openWindow(){
+  if(opened) return;
+  playOpen();
+  openBtn.classList.add("hidden");
+  reveal(deck[qIndex]);
+}
+
+function buildOptions(q){
+  // 左右交替，避免正确项总在同一边
+  const left = (qIndex % 2 === 0) ? q.good : q.bad;
+  const right = (qIndex % 2 === 0) ? q.bad : q.good;
+  optionsEl.innerHTML = "";
+  [left, right].forEach(item => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.innerHTML = `<div class="zh">${item.zh}</div><span class="mark"></span>`;
+    btn.addEventListener("click", () => choose(btn, item, q.good, q));
+    optionsEl.appendChild(btn);
+  });
+}
+
+function choose(btn, item, good, q){
+  if(answered) return;
+  if(item.zh === good.zh){
+    answered = true;
+    score++;
+    // 错题本保留曾答错的题，改对也不删除
+    btn.classList.add("correct");
+    // 正确项旁放本题天气小图标，旋转提示
+    btn.querySelector(".mark").innerHTML = `<img src="${q.img}" alt="${good.zh}">`;
+    playCorrect();
+    speak(good.zh);
+    feedbackEl.textContent = "真棒！";
+    feedbackEl.className = "feedback good";
+    setBubble("答对啦！");
+    [...optionsEl.children].forEach(b => { b.disabled = true; if(b !== btn) b.classList.add("wrong"); });
+    setTimeout(nextQuestion, 1300);
+  } else {
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    playWrong();
+    // 记入错题本（去重）
+    if(!wrongList.some(w => w.good.zh === good.zh)) wrongList.push(deck[qIndex]);
+    feedbackEl.textContent = "再想一想～";
+    feedbackEl.className = "feedback bad";
+    setBubble("再想一想～");
+  }
+}
+
+function nextQuestion(){
+  qIndex++;
+  if(qIndex < deck.length){ renderQuestion(); }
+  else{ renderEnd(); show("end"); }
+}
+
+// ===== 结束页 =====
+function renderEnd(){
+  const wc = wrongList.length;
+  document.getElementById("end-score").textContent =
+    wc > 0 ? `你答对了 ${score} / ${deck.length} 题 · 错题 ${wc} 道` : `你答对了 ${score} / ${deck.length} 题`;
+}
+
+// ===== 配对游戏：答题 =====
+const progress2El = document.getElementById("progress2");
+const weatherImg2 = document.getElementById("weather-img2");
+const feedback2El = document.getElementById("feedback2");
+const options2El = document.getElementById("options2");
+
+function startGame2(source){
+  mode2 = source === "wrong" ? "wrong" : "all";
+  deck2 = mode2 === "wrong" ? shuffle(wrongList2) : QUESTIONS2.slice();
+  q2 = 0; score2 = 0;
+  renderQuestion2();
+}
+
+function renderQuestion2(){
+  const q = deck2[q2];
+  answered2 = false;
+  weatherImg2.src = q.img;
+  feedback2El.textContent = "";
+  feedback2El.className = "feedback";
+  options2El.innerHTML = "";
+  progress2El.textContent = `第 ${q2+1} / ${deck2.length} 题`;
+  shuffle(q.opts).forEach(text => {
+    const btn = document.createElement("button");
+    btn.className = "opt sentence";
+    btn.innerHTML = `<div class="zh">${text}</div><span class="mark"></span>`;
+    btn.addEventListener("click", () => choose2(btn, text, q));
+    options2El.appendChild(btn);
+  });
+}
+
+function choose2(btn, text, q){
+  if(answered2) return;
+  if(text === q.good){
+    answered2 = true;
+    // 仅第一次选对才计分；答错后改对的题不算答对
+    if(!wrongList2.some(w => w.good === q.good)) score2++;
+    btn.classList.add("correct");
+    btn.querySelector(".mark").innerHTML = `<img src="${q.img}" alt="${q.good}">`;
+    playCorrect();
+    speak(q.good);
+    feedback2El.textContent = "真棒！";
+    feedback2El.className = "feedback good";
+    [...options2El.children].forEach(b => { b.disabled = true; if(b !== btn) b.classList.add("wrong"); });
+    setTimeout(nextQuestion2, 1300);
+  } else {
+    btn.classList.add("wrong");
+    btn.disabled = true;
+    playWrong();
+    if(!wrongList2.some(w => w.good === q.good)) wrongList2.push(q);
+    feedback2El.textContent = "再想一想～";
+    feedback2El.className = "feedback bad";
+  }
+}
+
+function nextQuestion2(){
+  q2++;
+  if(q2 < deck2.length){ renderQuestion2(); return; }
+  if(mode2 === "wrong"){ speak("错题练完啦！"); show("home"); return; }
+  renderEnd2(); show("end2");
+}
+
+function renderEnd2(){
+  const wc = wrongList2.length;
+  const base = `一次答对 ${score2} / ${deck2.length} 题`;
+  document.getElementById("end-score2").textContent =
+    wc > 0 ? `${base} · 再想一想 ${wc} 道` : base;
+}
+
+// ===== 复习闪卡：重置为只显示图片 =====
+function renderReview(){
+  document.querySelectorAll(".rev-card").forEach(c => c.classList.remove("flipped"));
+}
+
+// ===== 事件 =====
+// 主页入口
+document.getElementById("card-open").addEventListener("click", () => { audioCtx(); show("cover"); });
+document.getElementById("card-match").addEventListener("click", () => { audioCtx(); startGame2(); show("quiz2"); });
+document.getElementById("btn-cover-home").addEventListener("click", () => show("home"));
+document.getElementById("btn-quiz2-home").addEventListener("click", () => show("home"));
+document.getElementById("btn-review-home").addEventListener("click", () => show("home"));
+
+document.getElementById("btn-start").addEventListener("click", () => { audioCtx(); startGame(); show("quiz"); });
+openBtn.addEventListener("click", openWindow);
+document.getElementById("btn-end-wrong").addEventListener("click", () => {
+  audioCtx();
+  if(wrongList.length === 0){ speak("全部答对啦！"); renderReview(); show("review"); return; }
+  startGame("wrong"); show("quiz");
+});
+document.getElementById("btn-end-review").addEventListener("click", () => { audioCtx(); renderReview(); show("review"); });
+
+// 配对游戏结束页
+document.getElementById("btn-end2-wrong").addEventListener("click", () => {
+  audioCtx();
+  if(wrongList2.length === 0){ speak("全部答对啦！"); show("home"); return; }
+  startGame2("wrong"); show("quiz2");
+});
+document.getElementById("btn-end2-home").addEventListener("click", () => show("home"));
+
+// 闪卡：点击翻面显示汉字
+document.querySelectorAll(".rev-card").forEach(card => {
+  card.addEventListener("click", () => {
+    audioCtx();
+    card.classList.toggle("flipped");
+    tone(600,.12,"sine",.09,0);
+  });
+});
+</script>
+</body>
+</html>
